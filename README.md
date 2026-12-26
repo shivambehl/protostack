@@ -2,13 +2,9 @@
 
 **pstack for 0-to-1 prototypes, at a fraction of the tokens.**
 
-**Always-on metadata:** ~242 tokens (`AGENTS.md` + each skill’s `name` / `description` frontmatter). Estimated with `words × 1.33` (tiktoken not required).
+**Always-on metadata:** **273 tokens** (`AGENTS.md` + each skill’s `name` / `description` frontmatter; `words × 1.33`). Run `./bin/proto-audit` in any checkout to recompute.
 
-```sh
-python3 -c "import re;agents=open('AGENTS.md').read();fm=[];[fm.extend([l for l in re.search(r'^---\n(.*?)\n---',open(f'skills/{s}/SKILL.md').read(),re.S).group(1).splitlines() if l.startswith(('name:','description:'))]) for s in 'proto-scope proto-slice proto-smoke proto-handoff'.split()];text=agents+'\n'+'\n'.join(fm);print(int(len(text.split())*1.33))"
-```
-
-Replace `<repo-url>` with this repository. Run from **your project root**.
+Replace `<repo-url>` with [github.com/shivambehl/protostack](https://github.com/shivambehl/protostack). Run install from **your project root**.
 
 | Skill | Loads when |
 | --- | --- |
@@ -16,35 +12,43 @@ Replace `<repo-url>` with this repository. Run from **your project root**.
 | **proto-slice** | Implementing one vertical slice after scope is locked |
 | **proto-smoke** | Closing a slice or verifying the proto really works |
 | **proto-handoff** | Ending a session, switching agents, or opening a PR |
+| **proto-graduate** | Explicitly graduating a prototype to production |
 
 ## Install
 
-**Cursor** — links into `.cursor/skills/`:
+Clone the pack, copy `AGENTS.md`, then run `install.sh` from your project root (symlinks every skill under `skills/` into `.agents/`, `.cursor/`, and `.claude/`):
 
 ```sh
-git clone <repo-url> .pstack && cp .pstack/AGENTS.md . && mkdir -p .cursor/skills && for n in proto-scope proto-slice proto-smoke proto-handoff; do ln -sfn "$PWD/.pstack/skills/$n" ".cursor/skills/$n"; done
+git clone <repo-url> .pstack && cp .pstack/AGENTS.md . && .pstack/install.sh
 ```
 
-**Pi** — native `.agents/skills/`:
+Same command works for **Cursor**, **Pi**, **Codex**, and **Antigravity** (Pi/Codex/Antigravity read `.agents/skills/`; Cursor reads `.cursor/skills/`).
 
-```sh
-git clone <repo-url> .pstack && cp .pstack/AGENTS.md . && mkdir -p .agents/skills && for n in proto-scope proto-slice proto-smoke proto-handoff; do ln -sfn "$PWD/.pstack/skills/$n" ".agents/skills/$n"; done
-```
-
-**Codex** — repo `AGENTS.md` + `.agents/skills/`:
-
-```sh
-git clone <repo-url> .pstack && cp .pstack/AGENTS.md . && mkdir -p .agents/skills && for n in proto-scope proto-slice proto-smoke proto-handoff; do ln -sfn "$PWD/.pstack/skills/$n" ".agents/skills/$n"; done
-```
-
-**Antigravity** — workspace `.agents/skills/` (same layout as Pi/Codex):
-
-```sh
-git clone <repo-url> .pstack && cp .pstack/AGENTS.md . && mkdir -p .agents/skills && for n in proto-scope proto-slice proto-smoke proto-handoff; do ln -sfn "$PWD/.pstack/skills/$n" ".agents/skills/$n"; done
-```
-
-**Hack on this pack** — symlink all tool paths inside the clone:
+**Hack on the pack itself** (from the protostack clone):
 
 ```sh
 ./install.sh
+```
+
+## Tooling (opt-in)
+
+**Audit metadata** — fail if skills break limits or always-on tax exceeds 500 tokens:
+
+```sh
+./bin/proto-audit              # cwd
+./bin/proto-audit /path/to/app
+```
+
+**Smoke** — build (if `package.json` has `build`) + optional `curl` substring check:
+
+```sh
+skills/proto-smoke/scripts/smoke.sh
+skills/proto-smoke/scripts/smoke.sh http://127.0.0.1:3000 "Welcome"
+```
+
+**Hooks** — wire from your agent loop; exit **2** when triggered:
+
+```sh
+hooks/3-strike-guard.sh src/app.ts fail   # third consecutive fail trips breaker
+hooks/readonly-subagent.sh Write            # blocks when PROTO_SUBAGENT=1
 ```
