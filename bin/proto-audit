@@ -1,0 +1,103 @@
+#!/bin/sh
+# protostack metadata auditor — zero dependencies (POSIX sh, awk, wc, grep, sed)
+set -u
+
+TARGET="${1:-.}"
+TARGET=$(cd "$TARGET" && pwd)
+FAIL=0
+ISSUES=""
+TAX_TEXT=""
+
+if [ -d "$TARGET/skills" ]; then
+  SKILLS_ROOT="$TARGET/skills"
+elif [ -d "$TARGET/.agents/skills" ]; then
+  SKILLS_ROOT="$TARGET/.agents/skills"
+else
+  echo "proto-audit: missing skills/ or .agents/skills/ under $TARGET" >&2
+  exit 1
+fi
+
+if [ ! -f "$TARGET/AGENTS.md" ]; then
+  echo "proto-audit: missing AGENTS.md under $TARGET" >&2
+  exit 1
+fi
+
+TAX_TEXT=$(cat "$TARGET/AGENTS.md")
+
+audit_skill() {
+  skill_path=$1
+  folder=$2
+  issues=""
+
+  fm_name=$(awk 'BEGIN{n=""} /^---$/{c++; next} c==1 && /^name:/{sub(/^name:[ ]*/,""); gsub(/[ \t\r]+$/,""); n=$0} END{print n}' "$skill_path")
+  fm_desc=$(awk 'BEGIN{d=""} /^---$/{c++; next} c==1 && /^description:/{sub(/^description:[ ]*/,""); gsub(/[ \t\r]+$/,""); d=$0} END{print d}' "$skill_path")
+  body_lines=$(awk 'BEGIN{c=0;b=0} /^---$/{c++; if(c>=2)b=1; next} b{lines++} END{print lines+0}' "$skill_path")
+  body=$(awk 'BEGIN{c=0;b=0} /^---$/{c++; if(c>=2)b=1; next} b{print}' "$skill_path")
+  desc_words=$(printf '%s\n' "$fm_desc" | wc -w | tr -d ' ')
+
+  if [ -z "$fm_name" ]; then
+    issues="${issues}missing name; "
+  elif [ "$fm_name" != "$folder" ]; then
+    issues="${issues}name '$fm_name' != folder '$folder'; "
+  fi
+  if [ -z "$fm_desc" ]; then
+    issues="${issues}missing description; "
+  elif [ "$desc_words" -gt 40 ]; then
+    issues="${issues}description ${desc_words} words (>40); "
+  fi
+  if [ "$body_lines" -gt 45 ]; then
+    issues="${issues}body ${body_lines} lines (>45); "
+  fi
+  if printf '%s\n' "$body" | grep -qiE 'subagent' \
+    && printf '%s\n' "$body" | grep -qiE '(coding|writing code|commits?|reviews?).{0,60}subagent|subagent.{0,60}(coding|writing code|commits?|reviews?)|spawn(ing)?.{0,60}subagent'; then
+    issues="${issues}banned subagent spawn hint; "
+  fi
+
+  TAX_TEXT=$(printf '%s\nname: %s\ndescription: %s' "$TAX_TEXT" "$fm_name" "$fm_desc")
+
+  if [ -n "$issues" ]; then
+    status="FAIL"
+    FAIL=1
+  else
+    status="ok"
+  fi
+
+  printf "%-16s %4s %4s %s\n" "$folder" "$body_lines" "$desc_words" "$status"
+  if [ -n "$issues" ]; then
+    ISSUES="${ISSUES}  $folder: $issues\n"
+  fi
+}
+
+printf "\nproto-audit: %s\n\n" "$TARGET"
+printf "%-16s %4s %4s %s\n" "SKILL" "BODY" "DESC" "STATUS"
+printf "%-16s %4s %4s %s\n" "----" "----" "----" "------"
+
+for skill_dir in "$SKILLS_ROOT"/*; do
+  [ -d "$skill_dir" ] || continue
+  skill_file="$skill_dir/SKILL.md"
+  [ -f "$skill_file" ] || continue
+  folder=$(basename "$skill_dir")
+  audit_skill "$skill_file" "$folder"
+done
+
+word_count=$(printf '%s' "$TAX_TEXT" | wc -w | tr -d ' ')
+token_est=$(awk -v w="$word_count" 'BEGIN{printf "%d", w*1.33}')
+
+printf "\n%-16s %4s\n" "AGENTS.md words" "$(wc -w < "$TARGET/AGENTS.md" | tr -d ' ')"
+printf "%-16s %4s / %s\n" "Always-on tok" "$token_est" "500"
+
+if [ -n "$ISSUES" ]; then
+  printf "\nIssues:\n"
+  printf "%b" "$ISSUES"
+fi
+
+if [ "$token_est" -gt 500 ]; then
+  echo "proto-audit: always-on token tax ${token_est} exceeds 500" >&2
+  FAIL=1
+fi
+
+if [ "$FAIL" -ne 0 ]; then
+  exit 1
+fi
+printf "\nproto-audit: pass\n"
+exit 0
