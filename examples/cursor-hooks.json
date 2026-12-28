@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "_merge_into": ".cursor/hooks.json",
+  "_proto_note": "Merge into existing hooks. Set PROTO_SUBAGENT=1 when running Noise-Only subagents.",
+  "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "Write",
+        "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Write'"
+      },
+      {
+        "matcher": "Edit",
+        "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Edit'"
+      },
+      {
+        "matcher": "Shell",
+        "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Shell'"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": ".protostack/hooks/3-strike-guard.sh cursor-slice pass"
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": ".protostack/hooks/3-strike-guard.sh cursor-slice fail"
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "_merge_into": ".claude/settings.json",
+  "_proto_readonly_note": "Set PROTO_SUBAGENT=1 in subagent sessions. Matcher is one tool per group in Claude Code.",
+  "_proto_3_strike_example": ".protostack/hooks/3-strike-guard.sh <error-key> fail  # pass resets: ... 3-strike-guard.sh <error-key> pass",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Write'"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Edit'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PROTO_SUBAGENT=${PROTO_SUBAGENT:-0} .protostack/hooks/readonly-subagent.sh Bash'"
+          }
+        ]
+      }
+    ]
+  }
+}

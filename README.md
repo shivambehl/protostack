@@ -2,7 +2,7 @@
 
 **pstack for 0-to-1 prototypes, at a fraction of the tokens.**
 
-`273 / 500` always-on tokens · Zero dependencies · POSIX `sh` + Markdown
+`289 / 500` always-on tokens · Zero dependencies · POSIX `sh` + Markdown
 
 ## Why Protostack
 
@@ -19,6 +19,12 @@ From **your project root** (not inside the clone):
 git clone https://github.com/shivambehl/protostack.git .protostack
 cp .protostack/AGENTS.md .
 .protostack/install.sh
+```
+
+Remove skill symlinks only (never touches non-symlink folders):
+
+```sh
+.protostack/install.sh --uninstall
 ```
 
 Add `.protostack/`, `.handoff.md`, and `.proto-verify` to your project `.gitignore` if you do not want them committed.
@@ -66,10 +72,10 @@ proto-graduate     18   21 ok
 proto-handoff      21   27 ok
 proto-scope        14   21 ok
 proto-slice        14   30 ok
-proto-smoke        11   26 ok
+proto-smoke        14   26 ok
 
-AGENTS.md words    66
-Always-on tok     273 / 500
+AGENTS.md words    78
+Always-on tok     289 / 500
 
 proto-audit: pass
 ```
@@ -85,5 +91,7 @@ skills/proto-smoke/scripts/smoke.sh http://127.0.0.1:3000 "Welcome"
 hooks/3-strike-guard.sh path/or/error-tag fail         # pass|fail; exit 2 on 3rd fail
 PROTO_SUBAGENT=1 hooks/readonly-subagent.sh Write      # exit 2 if write/commit tool
 ```
+
+Copy-paste hook starters: [`examples/`](examples/) (`claude-settings.json`, `cursor-hooks.json`).
 
 Hooks and audit are **opt-in** — wire them from your loop or CI; agents do not auto-run them.
