@@ -21,7 +21,7 @@ cp .protostack/AGENTS.md .
 .protostack/install.sh
 ```
 
-Add `.protostack/` and `.handoff.md` to your project `.gitignore` if you do not want them committed.
+Add `.protostack/`, `.handoff.md`, and `.proto-verify` to your project `.gitignore` if you do not want them committed.
 
 `install.sh` symlinks every skill in `skills/` into three trees on your machine:
 
